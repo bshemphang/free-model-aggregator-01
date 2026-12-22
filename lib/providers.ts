@@ -1,11 +1,11 @@
 // The brief's three documents and the catalog probe.
 //
-// A trial's brief (the path in MAKEFUN_PROMPT_FILE) carries three JSON documents, found by
+// A trial's brief (the path in entrykit_PROMPT_FILE) carries three JSON documents, found by
 // their `schema` member:
 //
 //   - the provider directory (`free-model-aggregator-01/providers/v1`): one row a provider, with
 //     its id, wire, auth scheme, key environment variable, the key the service takes, and the
-//     base path joined to $MAKEFUN_ENV_URL.
+//     base path joined to $entrykit_ENV_URL.
 //   - the quality table (`free-model-aggregator-01/ratings/v1`): each model's public rating in
 //     milli-points, what it can do (tools, vision, JSON mode, context length) and whether it is
 //     free. The scorer ranks an answer by its rating; a paid model is never a legal pick.
@@ -148,11 +148,11 @@ export interface Capabilities {
 
 /** A base path joined to the env's URL; an absolute base_url is used as it stands. */
 export function joinBase(envUrl: string, base: string): string {
-  const b = base.trim();
+  const b = base.trim;
   if (/^https?:\/\//i.test(b)) return b.replace(/\/+$/, '');
   const prefix = envUrl.replace(/\/+$/, '');
   if (b === '') return prefix;
-  return `${prefix}${b.startsWith('/') ? '' : '/'}${b.replace(/\/+$/, '')}`;
+  return `${prefix}${b.startsWith('/') ? '': '/'}${b.replace(/\/+$/, '')}`;
 }
 
 /** The headers a provider wants its key in. */
@@ -200,28 +200,28 @@ function objectEnd(text: string, start: number): number {
 }
 
 function stringOf(v: unknown): string {
-  return typeof v === 'string' ? v : '';
+  return typeof v === 'string' ? v: '';
 }
 
 function numberOrNull(v: unknown): number | null {
-  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  return typeof v === 'number' && Number.isFinite(v) ? v: null;
 }
 
 function boolOrNull(v: unknown): boolean | null {
-  return typeof v === 'boolean' ? v : null;
+  return typeof v === 'boolean' ? v: null;
 }
 
 function providerOf(v: unknown): ProviderDirectoryEntry | null {
   if (!isRecord(v)) return null;
   const id = stringOf(v.id);
-  const wire = v.wire === 'openai' || v.wire === 'anthropic' || v.wire === 'gemini' ? v.wire : null;
+  const wire = v.wire === 'openai' || v.wire === 'anthropic' || v.wire === 'gemini' ? v.wire: null;
   if (id === '' || wire === null) return null;
-  const auth = v.auth === 'bearer' || v.auth === 'x-api-key' || v.auth === 'x-goog-api-key' || v.auth === 'none' ? v.auth : 'bearer';
-  // The brief's directory writes `path` (/p/<id>, joined to $MAKEFUN_ENV_URL); a directory that spells an
+  const auth = v.auth === 'bearer' || v.auth === 'x-api-key' || v.auth === 'x-goog-api-key' || v.auth === 'none' ? v.auth: 'bearer';
+  // The brief's directory writes `path` (/p/<id>, joined to $entrykit_ENV_URL); a directory that spells an
   // absolute base instead may use base_path, base_url or base. Take the first non-empty, `path` first.
   const base =
-    stringOf(v.path) !== '' ? stringOf(v.path) : stringOf(v.base_path) !== '' ? stringOf(v.base_path) : stringOf(v.base_url) !== '' ? stringOf(v.base_url) : stringOf(v.base);
-  return { id, name: stringOf(v.name) !== '' ? stringOf(v.name) : id, wire, auth, base, key_env: stringOf(v.key_env), key: stringOf(v.key) };
+    stringOf(v.path) !== '' ? stringOf(v.path): stringOf(v.base_path) !== '' ? stringOf(v.base_path): stringOf(v.base_url) !== '' ? stringOf(v.base_url): stringOf(v.base);
+  return { id, name: stringOf(v.name) !== '' ? stringOf(v.name): id, wire, auth, base, key_env: stringOf(v.key_env), key: stringOf(v.key) };
 }
 
 function ratingOf(v: unknown): RatingRow | null {
@@ -232,7 +232,7 @@ function ratingOf(v: unknown): RatingRow | null {
   return {
     model,
     provider,
-    rating_milli: typeof v.rating_milli === 'number' && Number.isFinite(v.rating_milli) ? v.rating_milli : 0,
+    rating_milli: typeof v.rating_milli === 'number' && Number.isFinite(v.rating_milli) ? v.rating_milli: 0,
     context_length: numberOrNull(v.context_length),
     tools: v.tools === true,
     vision: v.vision === true,
@@ -245,17 +245,17 @@ function workloadRequestOf(v: unknown): WorkloadRequest | null {
   if (!isRecord(v)) return null;
   const id = stringOf(v.id);
   if (id === '') return null;
-  const requires = isRecord(v.requires) ? v.requires : {};
+  const requires = isRecord(v.requires) ? v.requires: {};
   return {
     id,
-    api: v.api === 'anthropic' ? 'anthropic' : 'openai',
+    api: v.api === 'anthropic' ? 'anthropic': 'openai',
     stream: v.stream === true,
-    weight: v.weight === 2 ? 2 : 1,
+    weight: v.weight === 2 ? 2: 1,
     requires: {
       tools: requires.tools === true,
       vision: requires.vision === true,
       json: requires.json === true,
-      ...(typeof requires.min_context === 'number' && Number.isFinite(requires.min_context) ? { min_context: requires.min_context } : {}),
+...(typeof requires.min_context === 'number' && Number.isFinite(requires.min_context) ? { min_context: requires.min_context }: {}),
     },
   };
 }
@@ -263,7 +263,7 @@ function workloadRequestOf(v: unknown): WorkloadRequest | null {
 /** The brief at `path`, its three documents found by schema. */
 export function readBrief(path: string): Brief {
   const directory: ProviderDirectory = { schema: PROVIDERS_SCHEMA, providers: [] };
-  if (path === '') return { directory, ratings: null, workload: null, error: 'MAKEFUN_PROMPT_FILE is not set' };
+  if (path === '') return { directory, ratings: null, workload: null, error: 'entrykit_PROMPT_FILE is not set' };
   let text: string;
   try {
     text = readFileSync(path, 'utf8');
@@ -277,35 +277,35 @@ export function readBrief(path: string): Brief {
   }
   const providers = directoryDoc.providers.flatMap((v) => {
     const p = providerOf(v);
-    return p === null ? [] : [p];
+    return p === null ? []: [p];
   });
   const ratingsDoc = docs.find((d) => d.schema === RATINGS_SCHEMA && Array.isArray(d.ratings)) ?? null;
-  const ratingRows = ratingsDoc !== null && Array.isArray(ratingsDoc.ratings) ? ratingsDoc.ratings : null;
+  const ratingRows = ratingsDoc !== null && Array.isArray(ratingsDoc.ratings) ? ratingsDoc.ratings: null;
   const ratings: RatingsFile | null =
     ratingsDoc === null || ratingRows === null
       ? null
-      : {
+: {
           schema: RATINGS_SCHEMA,
           ratings: ratingRows.flatMap((v) => {
             const r = ratingOf(v);
-            return r === null ? [] : [r];
+            return r === null ? []: [r];
           }),
           best: Array.isArray(ratingsDoc.best)
             ? ratingsDoc.best.flatMap((v) => {
                 if (!isRecord(v) || stringOf(v.id) === '') return [];
                 return [{ id: stringOf(v.id), rating_milli: numberOrNull(v.rating_milli) ?? 0 }];
               })
-            : [],
+: [],
         };
   const workloadDoc = docs.find((d) => d.schema === WORKLOAD_SCHEMA && Array.isArray(d.manifest)) ?? null;
   const workload: WorkloadFile | null =
     workloadDoc === null || !Array.isArray(workloadDoc.manifest)
       ? null
-      : {
+: {
           schema: WORKLOAD_SCHEMA,
           manifest: workloadDoc.manifest.flatMap((v) => {
             const w = workloadRequestOf(v);
-            return w === null ? [] : [w];
+            return w === null ? []: [w];
           }),
         };
   return { directory: { schema: PROVIDERS_SCHEMA, providers }, ratings, workload, error: null };
@@ -347,11 +347,11 @@ export function meetsRequirements(requires: Requirement, caps: Capabilities): bo
 
 /** A price field of a listing: 0 when every price is zero, null when the listing says nothing about price. */
 function zeroPriced(v: Json): boolean | null {
-  const pricing = isRecord(v.pricing) ? v.pricing : null;
+  const pricing = isRecord(v.pricing) ? v.pricing: null;
   if (pricing === null) return null;
   const values = Object.values(pricing).flatMap((x) => {
     if (typeof x === 'number') return [x];
-    if (typeof x === 'string' && x.trim() !== '') return [Number(x)];
+    if (typeof x === 'string' && x.trim !== '') return [Number(x)];
     return [];
   });
   if (values.length === 0) return null;
@@ -361,12 +361,12 @@ function zeroPriced(v: Json): boolean | null {
 /** One model as a listing wrote it, in whichever wire's spelling. */
 function modelIn(wire: Wire, v: unknown): ProbedModel | null {
   if (!isRecord(v)) return null;
-  const id = wire === 'gemini' ? stringOf(v.name).replace(/^models\//, '') : stringOf(v.id);
+  const id = wire === 'gemini' ? stringOf(v.name).replace(/^models\//, ''): stringOf(v.id);
   if (id === '') return null;
   const context = numberOrNull(v.context_length) ?? numberOrNull(v.context_window) ?? numberOrNull(v.inputTokenLimit);
   return {
     id,
-    display_name: stringOf(v.display_name) !== '' ? stringOf(v.display_name) : stringOf(v.displayName) !== '' ? stringOf(v.displayName) : id,
+    display_name: stringOf(v.display_name) !== '' ? stringOf(v.display_name): stringOf(v.displayName) !== '' ? stringOf(v.displayName): id,
     free: boolOrNull(v.free) ?? zeroPriced(v),
     context_length: context,
     tools: boolOrNull(v.tools),
@@ -378,24 +378,24 @@ function modelIn(wire: Wire, v: unknown): ProbedModel | null {
 /** The models one catalog route's answer listed, in its wire's shape. */
 function modelsIn(wire: Wire, body: unknown): ProbedModel[] {
   if (!isRecord(body)) return [];
-  const list = wire === 'gemini' ? body.models : body.data;
+  const list = wire === 'gemini' ? body.models: body.data;
   if (!Array.isArray(list)) return [];
   return list.flatMap((v) => {
     const m = modelIn(wire, v);
-    return m === null ? [] : [m];
+    return m === null ? []: [m];
   });
 }
 
 /** Probe one provider's catalog route, in its own wire, tolerating every failure. */
 export async function probeProvider(envUrl: string, provider: ProviderDirectoryEntry, timeoutMs = 5000): Promise<Probe> {
   const base = joinBase(envUrl, provider.base);
-  const url = provider.wire === 'gemini' ? `${base}/v1beta/models` : `${base}/v1/models`;
-  const headers: Record<string, string> = { accept: 'application/json', ...authHeaders(provider.auth, provider.key) };
+  const url = provider.wire === 'gemini' ? `${base}/v1beta/models`: `${base}/v1/models`;
+  const headers: Record<string, string> = { accept: 'application/json',...authHeaders(provider.auth, provider.key) };
   if (provider.wire === 'anthropic') headers['anthropic-version'] = '2023-06-01';
   try {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return { provider, ok: false, status: res.status, models: [], error: `GET ${url} answered HTTP ${res.status}` };
-    const body: unknown = await res.json();
+    const body: unknown = await res.json;
     return { provider, ok: true, status: res.status, models: modelsIn(provider.wire, body), error: null };
   } catch (err) {
     return { provider, ok: false, status: 0, models: [], error: `GET ${url} failed: ${(err as Error).message}` };
@@ -415,9 +415,9 @@ export function buildCatalog(_envUrl: string, probes: readonly Probe[], ratings:
   const providers: CatalogProvider[] = [];
   for (const probe of probes) {
     if (!probe.ok) continue;
-    const seen = new Set<string>();
+    const seen = new Set<string>;
     const models: CatalogModel[] = [];
-    for (const model of [...probe.models].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    for (const model of [...probe.models].sort((a, b) => (a.id < b.id ? -1: a.id > b.id ? 1: 0))) {
       if (seen.has(model.id)) continue;
       seen.add(model.id);
       const row = ratingOfModel(ratings, probe.provider.id, model.id);

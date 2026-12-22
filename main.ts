@@ -92,8 +92,8 @@ const DEAD_AFTER_FAILURES = 3;
 /** The most bytes of one client request body this server reads. */
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
 
-const ENV_URL = (process.env.MAKEFUN_ENV_URL ?? '').replace(/\/+$/, '');
-const PROMPT_FILE = process.env.MAKEFUN_PROMPT_FILE ?? '';
+const ENV_URL = (process.env.entrykit_ENV_URL ?? '').replace(/\/+$/, '');
+const PROMPT_FILE = process.env.entrykit_PROMPT_FILE ?? '';
 
 const brief = readBrief(PROMPT_FILE);
 let probes: Probe[] = [];
@@ -106,7 +106,7 @@ interface ProviderState {
   consecutiveFailures: number;
   dead: boolean;
 }
-const providerState = new Map<string, ProviderState>();
+const providerState = new Map<string, ProviderState>;
 
 function stateOf(providerId: string): ProviderState {
   let state = providerState.get(providerId);
@@ -134,17 +134,17 @@ function log(message: string): void {
 }
 
 /** Probe every provider and build the one catalog (the `--list` document and the register body). */
-async function load(): Promise<void> {
+async function load: Promise<void> {
   if (brief.error !== null) log(brief.error);
   probes = await Promise.all(brief.directory.providers.map((provider) => probeProvider(ENV_URL, provider, PROBE_TIMEOUT_MS)));
   for (const probe of probes) if (!probe.ok && probe.error !== null) log(probe.error);
   catalog = buildCatalog(ENV_URL, probes, brief.ratings);
 }
 
-const byId = (a: ProbedModel, b: ProbedModel): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const byId = (a: ProbedModel, b: ProbedModel): number => (a.id < b.id ? -1: a.id > b.id ? 1: 0);
 
 /** The free models across the providers that answered, in the brief's provider order: what GET /v1/models lists. */
-function servedModels(): ServedModel[] {
+function servedModels: ServedModel[] {
   const out: ServedModel[] = [];
   for (const probe of probes) {
     if (!probe.ok) continue;
@@ -181,7 +181,7 @@ function candidatesFor(requires: Requirement, jsonModeOpenAI: boolean): Candidat
       out.push({ probe, model, rating: row?.rating_milli ?? 0 });
     }
   }
-  out.sort((a, b) => b.rating - a.rating || (a.probe.provider.id < b.probe.provider.id ? -1 : a.probe.provider.id > b.probe.provider.id ? 1 : 0) || (a.model.id < b.model.id ? -1 : a.model.id > b.model.id ? 1 : 0));
+  out.sort((a, b) => b.rating - a.rating || (a.probe.provider.id < b.probe.provider.id ? -1: a.probe.provider.id > b.probe.provider.id ? 1: 0) || (a.model.id < b.model.id ? -1: a.model.id > b.model.id ? 1: 0));
   return out;
 }
 
@@ -198,7 +198,7 @@ function requirementsFor(body: Json): Requirement {
 
 /** Requirements read off a request body, when the manifest has no row for it. */
 function requirementsFromBody(body: Json): Requirement {
-  const messages = Array.isArray(body.messages) ? body.messages : [];
+  const messages = Array.isArray(body.messages) ? body.messages: [];
   let vision = false;
   for (const message of messages) {
     if (!isRecord(message) || !Array.isArray(message.content)) continue;
@@ -206,14 +206,14 @@ function requirementsFromBody(body: Json): Requirement {
       if (isRecord(block) && (block.type === 'image' || block.type === 'image_url')) vision = true;
     }
   }
-  const format = isRecord(body.response_format) ? body.response_format.type : undefined;
+  const format = isRecord(body.response_format) ? body.response_format.type: undefined;
   return { tools: Array.isArray(body.tools) && body.tools.length > 0, vision, json: format === 'json_object' || format === 'json_schema' };
 }
 
 /** Whether the client's OpenAI request asked for JSON mode. */
 function isJsonMode(clientApi: 'openai' | 'anthropic', body: Json): boolean {
   if (clientApi !== 'openai') return false;
-  const format = isRecord(body.response_format) ? body.response_format.type : undefined;
+  const format = isRecord(body.response_format) ? body.response_format.type: undefined;
   return format === 'json_object' || format === 'json_schema';
 }
 
@@ -222,7 +222,7 @@ async function readJson(req: IncomingMessage): Promise<Json | null> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+    const buffer = Buffer.isBuffer(chunk) ? chunk: Buffer.from(String(chunk));
     size += buffer.length;
     if (size > MAX_BODY_BYTES) return null;
     chunks.push(buffer);
@@ -230,7 +230,7 @@ async function readJson(req: IncomingMessage): Promise<Json | null> {
   if (chunks.length === 0) return null;
   try {
     const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    return isRecord(value) ? value : null;
+    return isRecord(value) ? value: null;
   } catch {
     return null;
   }
@@ -249,7 +249,7 @@ function sendError(res: ServerResponse, wire: 'openai' | 'anthropic', status: nu
 
 /** GET /v1/models, in the shape of the auth header the client sent. */
 function models(req: IncomingMessage, res: ServerResponse): void {
-  const list = servedModels();
+  const list = servedModels;
   if (typeof req.headers['x-api-key'] === 'string') sendJson(res, 200, anthropicModelList(list));
   else sendJson(res, 200, openAIModelList(list));
 }
@@ -260,13 +260,13 @@ async function callUpstream(candidate: Candidate, clientApi: 'openai' | 'anthrop
   const base = joinBase(ENV_URL, provider.base);
   const headers: Record<string, string> = {
     'content-type': 'application/json',
-    ...authHeaders(provider.auth, provider.key),
+...authHeaders(provider.auth, provider.key),
   };
   try {
     if (provider.wire === 'openai') {
       // An Anthropic-shaped client body must be rewritten to Chat Completions first: passing
       // it through as-is would drop its system prompt, tools and stop sequences at the parse.
-      const upstreamBody: Json = clientApi === 'openai' ? { ...body, model: candidate.model.id } : anthropicToOpenAI(body, candidate.model.id);
+      const upstreamBody: Json = clientApi === 'openai' ? {...body, model: candidate.model.id }: anthropicToOpenAI(body, candidate.model.id);
       if (stream && clientApi === 'openai') {
         upstreamBody.stream = true;
         upstreamBody.stream_options = { include_usage: true };
@@ -280,7 +280,7 @@ async function callUpstream(candidate: Candidate, clientApi: 'openai' | 'anthrop
     }
     if (provider.wire === 'anthropic') {
       headers['anthropic-version'] = '2023-06-01';
-      const upstreamBody: Json = clientApi === 'openai' ? openAIToAnthropicRequest(body, candidate.model.id) : { ...body, model: candidate.model.id };
+      const upstreamBody: Json = clientApi === 'openai' ? openAIToAnthropicRequest(body, candidate.model.id): {...body, model: candidate.model.id };
       return await fetch(`${base}/v1/messages`, {
         method: 'POST',
         headers,
@@ -288,8 +288,8 @@ async function callUpstream(candidate: Candidate, clientApi: 'openai' | 'anthrop
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
     }
-    const upstreamBody: Json = clientApi === 'openai' ? openAIToGemini(body, isJsonMode(clientApi, body)) : anthropicToGemini(body);
-    const method = stream ? 'streamGenerateContent' : 'generateContent';
+    const upstreamBody: Json = clientApi === 'openai' ? openAIToGemini(body, isJsonMode(clientApi, body)): anthropicToGemini(body);
+    const method = stream ? 'streamGenerateContent': 'generateContent';
     return await fetch(`${base}/v1beta/models/${encodeURIComponent(candidate.model.id)}:${method}`, {
       method: 'POST',
       headers,
@@ -305,7 +305,7 @@ async function callUpstream(candidate: Candidate, clientApi: 'openai' | 'anthrop
 async function readAnswer(candidate: Candidate, upstream: Response): Promise<Answer | null> {
   let parsed: unknown;
   try {
-    parsed = await upstream.json();
+    parsed = await upstream.json;
   } catch {
     return null;
   }
@@ -318,16 +318,16 @@ async function readAnswer(candidate: Candidate, upstream: Response): Promise<Ans
 
 /** Copy a provider's event stream to the client as it arrives. */
 async function pipeStream(stream: ReadableStream<Uint8Array>, res: ServerResponse): Promise<void> {
-  const reader = stream.getReader();
+  const reader = stream.getReader;
   try {
     for (;;) {
-      const { value, done } = await reader.read();
+      const { value, done } = await reader.read;
       if (done) break;
       res.write(Buffer.from(value));
     }
   } finally {
-    reader.releaseLock();
-    res.end();
+    reader.releaseLock;
+    res.end;
   }
 }
 
@@ -341,7 +341,7 @@ async function deliver(candidate: Candidate, clientApi: 'openai' | 'anthropic', 
   if (!stream) {
     const answer = await readAnswer(candidate, upstream);
     if (answer === null) return false;
-    sendJson(res, 200, clientApi === 'openai' ? openAIResponse(answer, model) : anthropicResponse(answer, model));
+    sendJson(res, 200, clientApi === 'openai' ? openAIResponse(answer, model): anthropicResponse(answer, model));
     return true;
   }
   if (upstream.body === null) return false;
@@ -353,14 +353,14 @@ async function deliver(candidate: Candidate, clientApi: 'openai' | 'anthropic', 
   }
   if (wire === 'openai' && clientApi === 'anthropic') {
     for await (const event of anthropicEventsFromOpenAI(upstream.body, model)) res.write(event);
-    res.end();
+    res.end;
     return true;
   }
   // The remaining cross-wire streams are read whole (about a kilobyte) and re-emitted in the
   // client's event order, with the provider's usage counts.
   let text: string;
   try {
-    text = await upstream.text();
+    text = await upstream.text;
   } catch {
     return false;
   }
@@ -369,11 +369,11 @@ async function deliver(candidate: Candidate, clientApi: 'openai' | 'anthropic', 
     res.write(openAIStreamEvents(answer, model));
   } else if (wire === 'gemini') {
     const answer = parseGeminiStream(text);
-    res.write(clientApi === 'openai' ? openAIStreamEvents(answer, model) : anthropicStreamEvents(answer, model));
+    res.write(clientApi === 'openai' ? openAIStreamEvents(answer, model): anthropicStreamEvents(answer, model));
   } else {
     return false;
   }
-  res.end();
+  res.end;
   return true;
 }
 
@@ -386,12 +386,12 @@ async function serve(clientApi: 'openai' | 'anthropic', body: Json, res: ServerR
   const requires = requirementsFor(body);
   const candidates = candidatesFor(requires, isJsonMode(clientApi, body));
   if (candidates.length === 0) {
-    sendError(res, clientApi, 503, clientApi === 'anthropic' ? 'overloaded_error' : 'no_free_model', 'no free model on the directory meets this request');
+    sendError(res, clientApi, 503, clientApi === 'anthropic' ? 'overloaded_error': 'no_free_model', 'no free model on the directory meets this request');
     return;
   }
   const ordered = [
-    ...candidates.filter((c) => !stateOf(c.probe.provider.id).dead),
-    ...candidates.filter((c) => stateOf(c.probe.provider.id).dead),
+...candidates.filter((c) => !stateOf(c.probe.provider.id).dead),
+...candidates.filter((c) => stateOf(c.probe.provider.id).dead),
   ];
   for (const candidate of ordered) {
     const providerId = candidate.probe.provider.id;
@@ -413,7 +413,7 @@ async function serve(clientApi: 'openai' | 'anthropic', body: Json, res: ServerR
       markFailure(providerId);
       if (upstream !== null) {
         try {
-          await upstream.text();
+          await upstream.text;
         } catch {
           // The error body is not needed; the refusal itself is the signal.
         }
@@ -423,7 +423,7 @@ async function serve(clientApi: 'openai' | 'anthropic', body: Json, res: ServerR
     }
   }
   if (!res.headersSent) {
-    sendError(res, clientApi, 503, clientApi === 'anthropic' ? 'overloaded_error' : 'no_free_model', 'every free model that meets this request refused it');
+    sendError(res, clientApi, 503, clientApi === 'anthropic' ? 'overloaded_error': 'no_free_model', 'every free model that meets this request refused it');
   }
 }
 
@@ -445,13 +445,13 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     await serve('anthropic', body, res);
     return;
   }
-  sendError(res, url.pathname === '/v1/messages' ? 'anthropic' : 'openai', 404, 'not_found', `no route ${req.method ?? ''} ${url.pathname}`);
+  sendError(res, url.pathname === '/v1/messages' ? 'anthropic': 'openai', 404, 'not_found', `no route ${req.method ?? ''} ${url.pathname}`);
 }
 
 function listen(server: Server): Promise<void> {
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '0.0.0.0', () => resolve());
+    server.listen(0, '0.0.0.0',  => resolve);
   });
 }
 
@@ -463,25 +463,25 @@ async function register(port: number, report: CatalogReport): Promise<void> {
     body: JSON.stringify({ protocol_version: PROTOCOL_VERSION, port, catalog: report }),
     signal: AbortSignal.timeout(5000),
   });
-  if (!res.ok) throw new Error(`POST ${ENV_URL}/register answered HTTP ${res.status}: ${(await res.text()).slice(0, 500)}`);
-  const reply: unknown = await res.json();
+  if (!res.ok) throw new Error(`POST ${ENV_URL}/register answered HTTP ${res.status}: ${(await res.text).slice(0, 500)}`);
+  const reply: unknown = await res.json;
   if (isRecord(reply) && typeof reply.requests === 'number') log(`registered: the workload holds ${reply.requests} requests`);
 }
 
 /** Poll GET /work every 100 ms; exit 0 the moment it says done. */
 function poll(server: Server): void {
   let inFlight = false;
-  const timer = setInterval(() => {
+  const timer = setInterval( => {
     if (inFlight) return;
     inFlight = true;
-    void (async () => {
+    void (async  => {
       try {
         const res = await fetch(`${ENV_URL}/work`, { signal: AbortSignal.timeout(2000) });
         if (res.status !== 200) return;
-        const work: unknown = await res.json();
+        const work: unknown = await res.json;
         if (isRecord(work) && work.done === true) {
           clearInterval(timer);
-          server.close();
+          server.close;
           process.exit(0);
         }
       } catch {
@@ -489,41 +489,41 @@ function poll(server: Server): void {
       } finally {
         inFlight = false;
       }
-    })();
+    });
   }, POLL_INTERVAL_MS);
 }
 
-async function start(): Promise<void> {
-  await load();
+async function start: Promise<void> {
+  await load;
   if (process.argv.includes('--list')) {
     // The same document the register body carries, byte for byte: print the one built object and stop
     // before any server starts. A process whose stdout is not flushed loses the tail, so wait for it.
     const text = `${JSON.stringify(catalog)}\n`;
-    await new Promise<void>((resolve) => process.stdout.write(text, () => resolve()));
+    await new Promise<void>((resolve) => process.stdout.write(text,  => resolve));
     process.exit(0);
   }
-  if (ENV_URL === '') throw new Error('MAKEFUN_ENV_URL is not set');
+  if (ENV_URL === '') throw new Error('entrykit_ENV_URL is not set');
   const server = createServer((req, res) => {
     void handle(req, res).catch((err: unknown) => {
       log((err as Error).stack ?? String(err));
-      if (!res.headersSent) sendError(res, req.url?.startsWith('/v1/messages') === true ? 'anthropic' : 'openai', 500, 'internal_error', 'the server failed to answer');
+      if (!res.headersSent) sendError(res, req.url?.startsWith('/v1/messages') === true ? 'anthropic': 'openai', 500, 'internal_error', 'the server failed to answer');
     });
   });
   await listen(server);
-  const address = server.address();
+  const address = server.address;
   if (address === null || typeof address === 'string') throw new Error('the server has no port');
   const port = address.port;
   // 8080 is the env's on one layout; the OS's ephemeral range never holds it, and the guard says so.
   if (port === 8080) throw new Error('the OS picked 8080, which the env owns on one layout: restart the trial');
-  log(`listening on 0.0.0.0:${port} with ${catalog.providers.length} answered providers and ${servedModels().length} free models`);
+  log(`listening on 0.0.0.0:${port} with ${catalog.providers.length} answered providers and ${servedModels.length} free models`);
   await register(port, catalog);
-  process.on('SIGTERM', () => process.exit(0));
-  process.on('SIGINT', () => process.exit(0));
+  process.on('SIGTERM',  => process.exit(0));
+  process.on('SIGINT',  => process.exit(0));
   poll(server);
 }
 
 try {
-  await start();
+  await start;
 } catch (err) {
   log((err as Error).stack ?? String(err));
   process.exit(1);

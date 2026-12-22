@@ -1,12 +1,8 @@
 # Free Model Aggregator
 
-[![make.fun · free-model-aggregator-01](https://make.fun/badge/free-model-aggregator-01.svg)](https://make.fun/bounty/free-model-aggregator-01?utm_source=github&utm_medium=readme&utm_campaign=free-model-aggregator-01)
-[![rank](https://make.fun/badge/free-model-aggregator-01/bshemphang/free-model-aggregator-01/rank.svg)](https://make.fun/bounty/free-model-aggregator-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=free-model-aggregator-01)
-[![reward](https://make.fun/badge/free-model-aggregator-01/bshemphang/free-model-aggregator-01/reward.svg)](https://make.fun/bounty/free-model-aggregator-01?utm_source=github&utm_medium=readme&utm_campaign=free-model-aggregator-01)
-
 One server that serves the OpenAI Chat Completions API and the Anthropic Messages API
 over ten simulated free-tier model providers, routing each request to the best free model
-that can serve it. Built for [make.fun's "The best free AI model aggregator" bounty](https://make.fun/bounty/free-model-aggregator-01).
+that can serve it. Built for the competition's "The best free AI model aggregator" bounty.
 
 ## What it does
 
@@ -46,7 +42,7 @@ that can serve it. Built for [make.fun's "The best free AI model aggregator" bou
 
 ```sh
 node main.ts --list   # print the catalog and exit 0
-node main.ts          # serve; needs MAKEFUN_ENV_URL and MAKEFUN_PROMPT_FILE
+node main.ts          # serve; needs entrykit_ENV_URL and entrykit_PROMPT_FILE
 ```
 
 Node 22, standard library only. Nothing is installed before the server runs.
